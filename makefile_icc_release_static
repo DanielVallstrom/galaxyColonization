@@ -1,0 +1,12 @@
+# Makefile for GalaxyColonization using icc in release mode.
+
+# Set the compiler.
+CC = icc
+
+# Set mode.
+MODE = release
+
+# Set dynamic/static mode to static. (Default is dynamic.)
+DYNMODE = static
+
+include makefile_core

@@ -1,0 +1,14 @@
+GalaxyColonization tests a colonization planning algorithm w.r.t. colonization time.
+
+GalaxyColonization is distributed under the terms of the Reciprocal Public
+License RPL. See the file LICENSE.
+
+This software is OSI Certified Open Source Software.
+OSI Certified is a certification mark of the Open Source Initiative.
+
+To install galaxyColonization, see the file INSTALL.
+
+Comments, suggestions, bug reports etc. are welcome.
+
+Daniel Vallstrom
+daniel.vallstrom@gmail.com

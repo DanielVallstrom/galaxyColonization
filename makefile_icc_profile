@@ -1,0 +1,9 @@
+# Makefile for GalaxyColonization using icc in profile mode.
+
+# Set the compiler.
+CC = icc
+
+# Set mode.
+MODE = profile
+
+include makefile_core

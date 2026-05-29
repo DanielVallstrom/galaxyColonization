@@ -1,0 +1,12 @@
+# Makefile for GalaxyColonization using gcc in debug mode.
+
+# Set the compiler.
+CC = gcc
+
+# Set mode.
+MODE = debug
+
+# Set dynamic/static mode to static. (Default is dynamic.)
+DYNMODE = static
+
+include makefile_core

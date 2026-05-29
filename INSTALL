@@ -1,0 +1,11 @@
+To install galaxyColonization, download and unpack the tarball where you want
+the installation (do e.g. "tar -xzf galaxyColonization_0.1.5.tar.gz"). Then run "make -s". If you want a different compiler or
+mode than the defaults, then, instead of "make -s", use e.g.
+"make gccprint" or "make -s -f makefile_icc_release_static".
+
+GalaxyColonization uses getopt which isn't included in the GalaxyColonization distribution. If you don't have getopt, and don't want to install it, and
+don't care about command line options in galaxyColonization you can get by by
+defining NoGetopt; you can do that by e.g. uncommenting the line
+"#CFLAGS += -DNoGetopt" in makefile_core. You can still use 
+GalaxyColonization with default options.
+

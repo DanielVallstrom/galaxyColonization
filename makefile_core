@@ -1,0 +1,427 @@
+# Core makefile for GalaxyColonization.
+
+
+# The current version.
+version = 0.1.5
+
+
+# If CC or MODE are not defined the following defaults will be used:
+
+CC ?= gcc
+MODE ?= release
+DYNMODE ?= dynamic
+PRINTGALAXY ?= false
+# Set PRINTGALAXY to true if you want to print the galaxy or colonization
+# paths, using OpenGL and Freeglut, which need to be installed.
+
+
+# Determine the platform. I'm not sure that OS is used anywhere though.
+
+ifeq ($(shell uname),Linux)
+    OS = Linux
+    LINKFLAGS += -lm
+else 
+ifeq ($(shell uname),WindowsNT)
+    OS = WindowsNT
+else 
+ifeq ($(shell uname),SunOS)
+    OS = SunOS
+    LINKFLAGS += -lm
+endif 
+endif 
+endif
+
+
+# OpenGL and Freeglut flags.
+ifeq ($(PRINTGALAXY),true)
+    LINKFLAGS += -lglut
+    CFLAGS +=  \
+	      -D PrintGalaxy
+endif
+
+
+# Set the common C flags.
+
+ifeq ($(CC),gcc)
+
+CFLAGS +=                                \
+	-std=c99 -pedantic               \
+	-fstrict-aliasing                \
+	-Wall                            \
+	-Wno-parentheses                 \
+	-Wformat-nonliteral              \
+	-Wformat-security                \
+	-Wformat=2                       \
+	-Wunknown-pragmas                \
+	-W                               \
+	-Wundef                          \
+	-Wshadow                         \
+	-Wpointer-arith                  \
+	-Wbad-function-cast              \
+	-Wcast-qual                      \
+	-Wcast-align                     \
+	-Wno-sign-compare                \
+	-Waggregate-return               \
+	-Wstrict-prototypes              \
+	-Wmissing-prototypes             \
+	-Wmissing-declarations           \
+	-Wredundant-decls                \
+	-Wnested-externs                 \
+	-Wdisabled-optimization          \
+	-Wno-implicit-fallthrough        \
+	-D galColOS_$(OS)                \
+	-D 'galColVersion="$(version)"'
+
+# The annoying gcc flag -Wparentheses is included in the -Wall flag, resulting
+# in warnings about e.g. standard use of && and || precedence. Hence it is
+# turned of explicitly. However, -Wparentheses also includes some sensible
+# warnings so it might be good to occasionally turn it on.
+#   Beg the gcc people to fix their broken warnings!
+
+#	-Winline
+#	-Wwrite-strings
+# -Wconversion gives weird warnings!
+
+else
+ifeq ($(CC),icc)
+
+CFLAGS +=                                 \
+	-std=c99 -w2 -Wall -wd810         \
+	-D 'galColVersion="$(version)"'
+
+
+# If the Lit type isn't the same as unsigned int you will be drowned in
+# #810 warnings from icc if that particular warning isn't turned off.
+
+else
+
+endif
+endif
+
+
+# Set different flags for different compile modes. Only one mode is built.
+
+# Release flags.
+
+ifeq ($(CC),gcc)
+
+CRELEASEFLAGS +=                   \
+	-O3                        \
+	-fstrict-aliasing          \
+	-ffast-math                \
+	-fgcse                     \
+	-fexpensive-optimizations  \
+	-finline-functions         \
+	-fomit-frame-pointer       \
+	-fschedule-insns           \
+	-fschedule-insns2          \
+	-D NDEBUG
+
+# What about these flags?
+#	-march=??
+#	-march=AMD???
+#	-funroll-all-loops
+#	-fsingle-precision-constant
+#	-fargument-noalias
+#	-fargument-noalias-global
+
+#	-g
+
+#	-fbranch-probabilities
+#	-fprofile-arcs
+
+# To enable profiling do:
+#   1) Compile with -fprofile-arcs.
+#   2) Run the program on a sample.
+#   3) Compile with -fbranch-probabilities.
+
+# -g is used together with e.g. cachegrind.
+
+else
+ifeq ($(CC),icc)
+
+CRELEASEFLAGS +=              \
+	-O3                   \
+	-D NDEBUG
+
+else
+
+endif
+endif
+
+
+
+# Debug flags.
+
+ifeq ($(CC),gcc)
+
+#-O
+CDEBUGFLAGS += -g
+
+
+else
+ifeq ($(CC),icc)
+
+CDEBUGFLAGS += -O -g
+
+
+else
+
+endif
+endif
+
+
+
+# Profiling flags.
+
+ifeq ($(CC),gcc)
+
+CPROFILEFLAGS +=                   \
+	-O2 -pg                    \
+	-D NDEBUG                  \
+	-fstrict-aliasing          \
+	-ffast-math                \
+	-fgcse                     \
+	-fexpensive-optimizations  \
+	-fschedule-insns           \
+	-fschedule-insns2
+
+#	-fprofile-arcs -ftest-coverage
+
+
+else
+ifeq ($(CC),icc)
+
+CPROFILEFLAGS +=              \
+	-O2 -p -g             \
+	-prof_genx
+
+else
+
+endif
+endif
+
+
+
+# Set flags depending on the compiling mode.
+
+ifeq ($(MODE),debug)
+    CFLAGS += $(CDEBUGFLAGS)
+else
+ifeq ($(MODE),profile)
+    CFLAGS += $(CPROFILEFLAGS)
+else
+ifeq ($(MODE),release)
+    CFLAGS += $(CRELEASEFLAGS)
+endif
+endif
+endif
+
+
+
+# Set flags depending on the static/dynamic flag.
+ifeq ($(DYNMODE),static)
+ifeq ($(CC),icc)
+    # What is the icc flag???
+    CFLAGS += -static
+else
+    CFLAGS += --static
+endif
+endif
+
+
+
+# AssertionLevel determines how expensive assertions are made. At 0, no
+# assertions are made and NDEBUG will be defined. At 1, NDEBUG will not be
+# defined and ordinary assertions made by assert() are made. At 2, assert2()
+# assertions, which are more expensive to perform than plain assertions, will
+# be made in addition to assert() assertions. At 3, assert3() assertions and
+# all level 2 assertions will be made. And so on...
+#   If NDEBUG is defined, no assertions will be made regardless of assertLevel
+# and AssertionLevel.
+assertLevel = 4
+
+ifeq ($(assertLevel),0)
+    CFLAGS += -D NDEBUG
+endif
+
+CFLAGS += -D AssertionLevel=$(assertLevel)
+
+# If you don't want to use getopt, uncomment the line below.
+#CFLAGS += -D NoGetopt
+
+
+
+# The directory where the object files are.
+objDir = objects
+
+# API (or non-main) library objects.
+objNames = galCol.o options.o common.o printGal.o
+objs = $(foreach f, $(objNames), $(objDir)/$(f))
+
+# GalaxyColonization objects.
+objects = $(objDir)/galaxyColonization.o $(objs)
+
+
+# Fix the default rule. The objects directory is created for github.
+#$(objDir)/%.o: %.c
+#	$(CC) -c $(CFLAGS) $< -o $@
+$(objDir)/%.o: %.c
+	@mkdir -p $(objDir)
+	$(CC) -c $(CFLAGS) $< -o $@
+
+
+
+# Files included in a distribution.
+distFiles =         *.[ch]                                     \
+	            Makefile makefile_core                     \
+	            makefile_gcc_debug makefile_gcc_profile    \
+	            makefile_gcc_release                       \
+	            makefile_gcc_debug_static                  \
+	            makefile_gcc_profile_static                \
+	            makefile_gcc_release_static                \
+	            makefile_icc_debug makefile_icc_profile    \
+	            makefile_icc_release                       \
+	            makefile_icc_debug_static                  \
+	            makefile_icc_profile_static                \
+	            makefile_icc_release_static                \
+	            README INSTALL LICENSE                     \
+	            configure
+
+
+.PHONY: clean
+
+all: galaxyColonization ;
+
+galaxyColonization: $(objects)
+		$(CC) -o galaxyColonization $(CFLAGS) $(objects)  \
+                                            $(LINKFLAGS)
+	            ar -rc $(objDir)/libgalcol.a $(objs)
+
+api: $(objs)
+	ar -rc $(objDir)/libgalcol.a $(objs)
+
+clean:
+	rm -f $(objDir)/*.o $(objDir)/libgalcol.a galaxyColonization  \
+              galaxyColonizationOneFile
+
+
+#dirs
+#	mkdir objects
+
+
+# Make a gzipped tar distribution with a galaxyColonization parent directory.
+# I.e. the files are packed under a galaxyColonization directory.
+dist:
+	rm -rf galaxyColonization_$(version)
+	mkdir galaxyColonization_$(version)
+	mkdir galaxyColonization_$(version)/objects
+	cp -a $(distFiles) galaxyColonization_$(version)
+	tar -cf galaxyColonization_$(version).tar          \
+                galaxyColonization_$(version)
+	gzip -f galaxyColonization_$(version).tar
+	rm -rf galaxyColonization_$(version)
+
+
+# Make a gzipped flat tar distribution with no galaxyColonization parent
+# directory. I.e. the files are packed at top level under no
+# galaxyColonization directory.
+#   Pack the files under a galaxyColonization directory instead???!!
+flatdist:
+	tar -cf galaxyColonization.tar $(distFiles)
+	gzip -f galaxyColonization.tar
+
+# Make a backup.
+backup: flatdist
+	mount /mnt/floppy
+	cp -p galaxyColonization.tar.gz /mnt/floppy/
+
+# Make a temporary backup.
+tmpbackup:
+	tar -cf tmpgc.tar *.[ch] makefile_core
+	gzip -f tmpgc.tar
+	mount /mnt/floppy
+	cp -p tmpgc.tar.gz /mnt/floppy
+
+# Make and mail a dist.
+distmail: dist
+	echo "galaxyColonization_$(version)" |                \
+          mutt -a galaxyColonization_$(version).tar.gz -s     \
+            "galaxyColonization_$(version)" daniel.vallstrom@gmail.com
+
+
+# Make a freak galaxyColonization version where all the c-files are put into one big file.
+onefile:
+	$(CC) $(CFLAGS) -o galaxyColonizationOneFile  \
+                           galaxyColonizationPutInOneFile.c $(LINKFLAGS)
+
+
+# Do a diff of a file $ and it's backup version.
+# How to do this??? Is is possible to use a variable argument $?
+#diff:
+#	tar -xzf galaxyColonization.tar.gz $ -O | diff --minimal $ -
+
+
+# Create emacs references.
+tags:
+	 etags *.[ch]
+
+
+# Shortcut commands bringing everything into this file for reference:
+
+gccdebug:
+	make -f makefile_gcc_debug
+
+gccprint:
+	make -f makefile_gcc_release_print
+
+gccprofile:
+	make -f makefile_gcc_profile
+
+gccrelease:
+	make -f makefile_gcc_release
+
+iccdebug:
+	make -f makefile_icc_debug
+
+iccprofile:
+	make -f makefile_icc_profile
+
+iccrelease:
+	make -f makefile_icc_release
+
+
+# Installs galaxyColonization. Fix this!!
+install:
+	mkdir -p /usr/local/lib
+	cp -pu $(objDir)/libgalcol.a /usr/local/lib/libgalcol.a
+	mkdir -p /usr/local/include
+	cp -pu galCol.h /usr/local/include/galCol.h
+	mkdir -p /usr/local/bin
+	cp -pu galaxyColonization /usr/local/bin/galaxyColonization
+
+uninstall:
+	rm -f /usr/local/lib/libgalcol.a
+	rm -f /usr/local/include/galCol.h
+	rm -f /usr/local/bin/galaxyColonization
+
+
+# Generate dependencies. Use "make -s deps", at least if gcc is the default.
+# Otherwise use any gcc make file, e.g. "make -s deps -f makefile_gcc_debug".
+deps:
+	$(CC) $(CFLAGS) -MM -MT '$$(objDir)/galaxyColonization.o'  \
+                                                         galaxyColonization.c
+	$(CC) $(CFLAGS) -MM -MT '$$(objDir)/galCol.o'         galCol.c
+	$(CC) $(CFLAGS) -MM -MT '$$(objDir)/options.o'        options.c
+	$(CC) $(CFLAGS) -MM -MT '$$(objDir)/common.o'         common.c
+	$(CC) $(CFLAGS) -MM -MT '$$(objDir)/printGal.o'       printGal.c
+
+# Dependencies. Dependencies can be generated with "make -s deps" or something
+# like that. See deps above.
+$(objDir)/galaxyColonization.o: galaxyColonization.c galCol.h options.h \
+ common.h printGal.h
+$(objDir)/galCol.o: galCol.c galCol.h common.h compilerMacros.h
+$(objDir)/options.o: options.c options.h galCol.h common.h
+$(objDir)/common.o: common.c common.h compilerMacros.h
+$(objDir)/printGal.o: printGal.c printGal.h galCol.h common.h
+
